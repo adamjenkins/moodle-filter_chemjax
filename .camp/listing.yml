@@ -1,0 +1,22 @@
+# camp listing manifest — descriptive content for your plugin's page.
+# Edit freely and commit; camp ingests this file at each tagged release.
+# Schema: https://camp-registry.org/schema/listing.schema.json
+name: filter_chemjax
+summary: A Moodle 5.x text filter that renders chemistry notation using the `\cjx{...}` syntax via isolated MathJax 2.
+description: |
+  Detects and renders chemical formulas written as `\cjx{...}` — bare, or
+  inside `$$…$$` / `\(...\)` / `\[...\]` math regions — in an iframe-isolated
+  MathJax 2 environment that cannot conflict with the site's own MathJax. If
+  rendering takes longer than 20 seconds the source text remains visible as a
+  fallback. Pairs with the `tiny_chemjax` editor button for authoring.
+labels:
+  # Required disclosure labels — pick all that apply (RFC §4.7):
+  #   fully-free | freemium | paid-service | external-account
+  #   donation-supported | commercial-support-available
+  - fully-free
+# screenshots:
+#   - path: .camp/screenshots/overview.png
+#     caption: Main view
+# links:
+#   docs: https://…
+#   issues: https://…
