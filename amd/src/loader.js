@@ -66,14 +66,14 @@ const bondem = (display) => (display ? 2.1 : 1.6) * (Number(config.bondlen) || 2
  */
 const play = (svg) => {
     if (!('IntersectionObserver' in window)) {
-        svg.classList.add('cjx-play');
+        svg.classList.add('filter-chemjax-play');
         return;
     }
     if (!observer) {
         observer = new IntersectionObserver((entries) => {
             entries.forEach((entry) => {
                 if (entry.isIntersecting) {
-                    entry.target.classList.add('cjx-play');
+                    entry.target.classList.add('filter-chemjax-play');
                     observer.unobserve(entry.target);
                 }
             });
@@ -90,7 +90,7 @@ const play = (svg) => {
  */
 const svgFile = (svg) => {
     const copy = svg.cloneNode(true);
-    copy.classList.remove('cjx-animate', 'cjx-play');
+    copy.classList.remove('filter-chemjax-animate', 'filter-chemjax-play');
     copy.removeAttribute('style');
     copy.removeAttribute('aria-hidden');
     copy.querySelectorAll('[style]').forEach((n) => n.removeAttribute('style'));
@@ -184,7 +184,7 @@ const enlarge = (notation, source, formula) => {
     });
     document.body.appendChild(dlg);
     dlg.showModal();
-    window.requestAnimationFrame(() => window.requestAnimationFrame(() => svg.classList.add('cjx-play')));
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => svg.classList.add('filter-chemjax-play')));
 };
 
 /**
@@ -203,6 +203,11 @@ const renderOne = (placeholder) => {
     const seg = segment(source);
     const out = document.createElement('span');
     out.className = 'filter-chemjax-output ' + (seg.display ? 'filter-chemjax-display' : 'filter-chemjax-inline');
+    // The image role sits on the drawing alone: children of an image are hidden from screen
+    // readers, and the toolbar beside it must stay reachable.
+    const figure = document.createElement('span');
+    figure.className = 'filter-chemjax-figure';
+    out.appendChild(figure);
     const formulas = [];
     const svgs = [];
     let first = null;
@@ -229,7 +234,7 @@ const renderOne = (placeholder) => {
                     line.appendChild(tex);
                 }
             });
-            out.appendChild(line);
+            figure.appendChild(line);
         });
     } catch (e) {
         placeholder.classList.add('filter-chemjax-failed');
@@ -242,9 +247,9 @@ const renderOne = (placeholder) => {
     }
     // Screen readers get the molecular formula and the notation, not the lines.
     const label = strings.a11ylabel + ' ' + (formulas.length ? formulas.join(', ') + '. ' : '') + source;
-    out.setAttribute('role', hasTex ? 'group' : 'img');
-    out.setAttribute('aria-label', label);
-    out.tabIndex = 0;
+    figure.setAttribute('role', hasTex ? 'group' : 'img');
+    figure.setAttribute('aria-label', label);
+    figure.tabIndex = 0;
 
     const tools = document.createElement('span');
     tools.className = 'filter-chemjax-tools';
@@ -275,8 +280,8 @@ const renderOne = (placeholder) => {
     }));
     out.appendChild(tools);
     out.addEventListener('dblclick', () => enlarge(first.notation, source, first.formula));
-    out.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && e.target === out) {
+    figure.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target === figure) {
             enlarge(first.notation, source, first.formula);
         }
     });

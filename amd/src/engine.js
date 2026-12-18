@@ -19,6 +19,8 @@
  * ChemJax notation is Kenichi Miura's (2017-2018): the bond-and-angle language of the chemfig
  * LaTeX package, which his chemfig3.js turned into xy-pic drawing commands for MathJax 2 (it was
  * built on Martin Hensel's mhchem extension, and packaged for Moodle with Takayuki Matsuki).
+ * chemfig3.js was an Apache-2.0 MathJax extension (copyright line kept below); this engine is a
+ * new implementation of its notation rules, not a copy of its code.
  * This engine keeps every rule of that notation and its examples, and draws them directly as
  * SVG, with no MathJax at all:
  *
@@ -33,6 +35,7 @@
  * Coordinates are chemistry-style (y up) in bond lengths until render().
  *
  * @module      filter_chemjax/engine
+ * @copyright   2011-2015 The MathJax Consortium
  * @copyright   2017 Kenichi Miura (miura-k@tokyo-kasei.ac.jp)
  * @copyright   2015-2017 Martin Hensel
  * @copyright   2026 Adam Jenkins <adam@wisecat.net>
@@ -43,6 +46,10 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 const FONT = 'Helvetica, Arial, "Noto Sans", sans-serif';
 const MERGE = 0.2;
 const BONDCHARS = '-=~#<>';
+// Limits that keep hostile or mistaken notation from freezing the page: the longest notation
+// read, and the most atoms drawn (paclitaxel, a large drug, has about 60 besides hydrogen).
+const MAX_SOURCE = 4000;
+const MAX_ATOMS = 400;
 
 const SYMBOLS = {
     oplus: '\u2295', ominus: '\u2296', bullet: '\u2022', cdot: '\u00b7', delta: '\u03b4',
@@ -75,6 +82,9 @@ export class NotationError extends Error {
  * @returns {Array} chain items
  */
 export const parse = (src) => {
+    if (src.length > MAX_SOURCE) {
+        throw new NotationError('Notation too long to draw (more than ' + MAX_SOURCE + ' characters)', MAX_SOURCE);
+    }
     let i = 0;
     const s = src;
 
@@ -114,11 +124,11 @@ export const parse = (src) => {
         const a = parts[0] || '';
         if (a !== '') {
             let m;
-            if ((m = /^::\s*([-+]?\d*\.?\d+)$/.exec(a))) {
+            if ((m = /^::\s*([-+]?(?:\d+(?:\.\d*)?|\.\d+))$/.exec(a))) {
                 opts.rel = parseFloat(m[1]);
-            } else if ((m = /^:\s*([-+]?\d*\.?\d+)$/.exec(a))) {
+            } else if ((m = /^:\s*([-+]?(?:\d+(?:\.\d*)?|\.\d+))$/.exec(a))) {
                 opts.abs = parseFloat(m[1]);
-            } else if ((m = /^([-+]?\d*\.?\d+)$/.exec(a))) {
+            } else if ((m = /^([-+]?(?:\d+(?:\.\d*)?|\.\d+))$/.exec(a))) {
                 opts.abs = parseFloat(m[1]) * 45;
             } else {
                 throw new NotationError('Unknown bond angle "' + a + '"', start);
@@ -222,8 +232,16 @@ export const parse = (src) => {
                 items.push(bond());
             } else if (c === '[') {
                 throw new NotationError('Bond options must follow a bond', i);
+            } else if (c === ']') {
+                throw new NotationError('Unexpected ]', i);
             } else {
-                items.push(label());
+                const atom = label();
+                // Every pass must move on: a character that neither a label nor anything above
+                // takes would otherwise loop for ever.
+                if (atom.label === '') {
+                    throw new NotationError('Unexpected ' + c, i);
+                }
+                items.push(atom);
             }
         }
     };
@@ -463,6 +481,9 @@ export const layout = (items, opt = {}) => {
     const isVisible = (subs) => subs.some((sa) => !sa.hidden && sa.runs.some((r) => r.t.trim() !== ''));
 
     const newAtom = (x, y, text) => {
+        if (atoms.length >= MAX_ATOMS) {
+            throw new NotationError('Too many atoms to draw (more than ' + MAX_ATOMS + ')', 0);
+        }
         const a = {id: atoms.length, x, y, text: '', subs: [], anchor: 0};
         atoms.push(a);
         setLabel(a, text || '');
@@ -903,9 +924,9 @@ export const render = (mol, opt = {}) => {
     };
 
     const svg = el('svg', {xmlns: SVGNS, 'class': 'filter-chemjax-svg', focusable: 'false'});
-    const gb = el('g', {'class': 'cjx-bonds', stroke: 'currentColor', 'stroke-width': sw.toFixed(2),
+    const gb = el('g', {'class': 'filter-chemjax-bonds', stroke: 'currentColor', 'stroke-width': sw.toFixed(2),
         'stroke-linecap': 'round', fill: 'none'});
-    const gl = el('g', {'class': 'cjx-labels', fill: 'currentColor', stroke: 'none',
+    const gl = el('g', {'class': 'filter-chemjax-labels', fill: 'currentColor', stroke: 'none',
         'font-family': FONT, 'font-size': F.toFixed(2)});
     svg.appendChild(gb);
     svg.appendChild(gl);
@@ -1006,7 +1027,7 @@ export const render = (mol, opt = {}) => {
                 const poly = el('polygon', {
                     points: [narrow, off(wide, w), off(wide, -w)].map((pt) => pt.x.toFixed(2) + ',' + pt.y.toFixed(2)).join(' '),
                     fill: 'currentColor', stroke: 'currentColor', 'stroke-width': (sw * 0.5).toFixed(2),
-                    'stroke-linejoin': 'round', 'class': 'cjx-wedge'});
+                    'stroke-linejoin': 'round', 'class': 'filter-chemjax-wedge'});
                 if (opt.animate) {
                     poly.setAttribute('style', 'animation-delay:' + delay(r));
                 }
@@ -1032,7 +1053,7 @@ export const render = (mol, opt = {}) => {
             }
             return;
         }
-        const g = el('g', {'class': 'cjx-atom'});
+        const g = el('g', {'class': 'filter-chemjax-atom'});
         if (opt.animate) {
             g.setAttribute('style', 'animation-delay:' + delay(rank.get(a) || 0));
         }
@@ -1082,8 +1103,8 @@ export const render = (mol, opt = {}) => {
     svg.setAttribute('width', (vb[2] * em).toFixed(3) + 'em');
     svg.setAttribute('height', (vb[3] * em).toFixed(3) + 'em');
     if (opt.animate) {
-        svg.classList.add('cjx-animate');
-        svg.style.setProperty('--cjx-total', ((maxRank + 1) * STEP + 0.5).toFixed(2) + 's');
+        svg.classList.add('filter-chemjax-animate');
+        svg.style.setProperty('--filter-chemjax-total', ((maxRank + 1) * STEP + 0.5).toFixed(2) + 's');
     }
     return svg;
 };

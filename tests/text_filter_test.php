@@ -157,6 +157,17 @@ final class text_filter_test extends \advanced_testcase {
     }
 
     /**
+     * Math segments are taken in order: a formula between two ordinary $$...$$ blocks is not
+     * wrapped with the closing $$ of one and the opening $$ of the next.
+     */
+    public function test_cjx_between_two_math_blocks(): void {
+        $out = $this->filter('<p>$$x$$ \\cjx{A} $$y$$</p>');
+        $this->assertStringStartsWith('<p>$$x$$ <span', $out);
+        $this->assertStringContainsString('data-chemjax="' . base64_encode('\\cjx{A}') . '"', $out);
+        $this->assertStringEndsWith('</span> $$y$$</p>', $out);
+    }
+
+    /**
      * The draw-on animation is off unless the admin turns it on, and the page's loader is told which.
      */
     public function test_setup_passes_animation_setting(): void {

@@ -20,7 +20,10 @@ Feature: ChemJax formulas are rendered on course pages
     # the output element with its SVG drawing is the completion signal.
     Then "//span[contains(@class, 'filter-chemjax-output')]//*[local-name()='svg']" "xpath_element" should exist
     And "//span[contains(@class, 'filter-chemjax-formula') and contains(@class, 'filter-chemjax-rendered')]" "xpath_element" should exist
-    And "//span[contains(@class, 'filter-chemjax-output') and @role='img' and contains(@aria-label, 'C2H6') and contains(@aria-label, 'CH_3 -CH_3')]" "xpath_element" should exist
+    And "//span[contains(@class, 'filter-chemjax-output')]/span[@role='img' and contains(@aria-label, 'C2H6') and contains(@aria-label, 'CH_3 -CH_3')]" "xpath_element" should exist
+    # The toolbar is beside the image, not inside it, so screen readers can reach its buttons.
+    And "//span[contains(@class, 'filter-chemjax-output')]/span[contains(@class, 'filter-chemjax-tools')]//button" "xpath_element" should exist
+    And "//span[@role='img']//button" "xpath_element" should not exist
     And "//iframe" "xpath_element" should not exist
 
   Scenario: The filter leaves a readable fallback when disabled
@@ -39,3 +42,14 @@ Feature: ChemJax formulas are rendered on course pages
     # text rather than being enhanced, so it must actually be readable, not
     # merely absent-of-drawing.
     And I should see "cjx{CH_3 -CH_3}"
+
+  Scenario: A stray bracket in the notation fails safely instead of hanging the page
+    Given the following "activities" exist:
+      | activity | course | idnumber | name      | intro                                   |
+      | label    | CJ101  | l2       | Bad label | <p>$$\cjx{CH_3]}$$ and $$\cjx{-[2]]}$$</p> |
+    When I log in as "admin"
+    And I am on "ChemJax" course homepage
+    # The good formula still draws, and each bad one is marked failed with the reason; its source
+    # stays in the page (the site's MathJax may typeset it).
+    Then "//span[contains(@class, 'filter-chemjax-output')]//*[local-name()='svg']" "xpath_element" should exist
+    And "//span[contains(@class, 'filter-chemjax-failed') and contains(@title, 'Unexpected ]')]" "xpath_element" should exist

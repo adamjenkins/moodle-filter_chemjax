@@ -18,7 +18,7 @@ Ethanol, \( \cjx{CH_3 -CH_2 -OH} \), in a sentence.
   (`[angle,length,from,to]`), branches `( )`, rings closed by bonding back to an earlier atom,
   `\phantom{X}` and `\vphantom{X}`, subscripts, superscripts and charges. Every example of the
   original ChemJax documentation draws as before.
-- **New notation**: ring shorthand `*6(-=-=-=)` (any size), aromatic circle `**6(------)`, and
+- **New notation**: ring shorthand `*6(-=-=-=)` (3 to 12 atoms), aromatic circle `**6(------)`, and
   stereo bonds: solid wedge `<` (towards the reader) and hashed wedge `<:` (away from the reader),
   with `>` and `>:` for the reverse direction.
 - **Where it works**: bare `\cjx{...}` runs (several on one line separated by `\\`) and `\cjx`
@@ -31,12 +31,13 @@ Ethanol, \( \cjx{CH_3 -CH_2 -OH} \), in a sentence.
   blocks, and print cleanly.
 - **Accessible**: each drawing is an image (`role="img"`) labelled with its molecular formula,
   which the engine works out from the structure (implicit hydrogens included), and its source.
-  It takes keyboard focus.
+  It takes keyboard focus; its toolbar sits beside it, where screen readers can reach it.
 - **Enlarge, copy, download**: buttons on hover or focus open a full-screen view (also by
   double-click or Enter), copy the ChemJax source, or download the drawing as an SVG file.
 - **Robust**: text the filter cannot safely parse (very deep nesting, a regular expression limit)
   is left unchanged instead of breaking the page; notation that cannot be drawn shows its source
-  with the reason.
+  with the reason. Notation longer than 4,000 characters or with more than 400 atoms is not
+  drawn, so a mistaken or hostile formula cannot freeze the page.
 
 ## Requirements
 
@@ -57,8 +58,10 @@ templates, a bond palette, live notation help and a compound lookup by name.
 
 Site administration > Plugins > Filters > ChemJax:
 
-- **Length of bonds**: the drawn bond length, 5 to 100 (default 20; 20 draws a bond about 1.6
+- **Bond length**: the drawn bond length, 5 to 100 (default 20; 20 draws a bond about 1.6
   text heights long inline and 2.1 in display form).
+- **Draw-on animation**: off by default. On, structures draw themselves bond by bond as they
+  scroll into view. The enlarged view always draws itself; reduced motion is respected.
 
 ## Privacy
 
@@ -78,6 +81,16 @@ notation and its rules are Miura's, from his chemfig3 extension for MathJax 2, w
 **Martin Hensel**'s mhchem; **Isao Sonobe**'s xypic extension did the drawing. ChemJax's own
 engine (`amd/src/engine.js`) is a new implementation of their notation for the browser of today,
 written to carry their work forward.
+
+Miura and Matsuki's work inspired this new version of the filter and its companion editor plugin,
+[ChemJax for TinyMCE](https://github.com/adamjenkins/moodle-tiny_chemjax) (`tiny_chemjax`). Without
+it, neither plugin would exist.
+
+### In memory of Takayuki Matsuki
+
+Takayuki Matsuki was for many years the president of the Moodle Association of Japan. He has since
+passed away. This plugin is dedicated to him, with thanks for his leadership and for his
+dedication and devotion to improving education through Moodle.
 
 ## License
 

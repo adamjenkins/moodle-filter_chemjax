@@ -172,17 +172,22 @@ class text_filter extends \core_filters\text_filter {
         $sep = '(?:\s*\\\\\\\\\s*)';
         $run = $cjx . '(?:' . $sep . $cjx . ')*';
 
-        // In order of preference: a display-math segment containing a ChemJax call, an
-        // inline-math segment, a bracket-delimited segment, a bare run.
+        // Math segments are read left to right, each from its opening delimiter to the next
+        // closing one: a display-math segment, an inline-math segment, a bracket-delimited
+        // segment, or else a bare run. A math segment without a ChemJax call is passed over as
+        // it is, so its closing delimiter can never be taken for the opening of the next.
         $pattern = '~'
-            . '\$\$(?:(?!\$\$).)*?\\\\cjx.*?\$\$'
-            . '|\\\\\((?:(?!\\\\\)).)*?\\\\cjx.*?\\\\\)'
-            . '|\\\\\[(?:(?!\\\\\]).)*?\\\\cjx.*?\\\\\]'
+            . '\$\$.*?\$\$'
+            . '|\\\\\(.*?\\\\\)'
+            . '|\\\\\[.*?\\\\\]'
             . '|' . $run
             . '~s';
 
         return preg_replace_callback($pattern, function (array $m): string {
             $source = $m[0];
+            if (strpos($source, '\\cjx') === false) {
+                return $source;
+            }
             $tex = html_entity_decode($source, ENT_QUOTES | ENT_HTML5, 'UTF-8');
             return \html_writer::tag('span', $source, [
                 'class' => 'filter-chemjax-formula',

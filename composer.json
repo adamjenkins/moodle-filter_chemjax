@@ -1,6 +1,6 @@
 {
     "name": "adamjenkins/moodle-filter_chemjax",
-    "description": "A Moodle 5.x text filter that renders chemistry notation using the \\cjx{...} syntax via isolated MathJax 2",
+    "description": "A Moodle 5.x text filter that draws chemical structural formulas written in ChemJax \\cjx{...} notation as SVG, with its own engine",
     "type": "moodle-filter",
     "require": {
         "moodle/moodle": ">=5.0 <5.4",

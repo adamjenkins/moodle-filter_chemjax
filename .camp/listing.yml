@@ -20,6 +20,12 @@ description: |
     site's MathJax.
 
   Pairs with the `tiny_chemjax` editor button for authoring.
+
+  ChemJax was created by Kenichi Miura and Takayuki Matsuki of Tokyo Kasei
+  University; their work inspired this new version and the editor button.
+  It is dedicated to the memory of Takayuki Matsuki, for many years the
+  president of the Moodle Association of Japan, with thanks for his
+  leadership and his devotion to improving education through Moodle.
 labels:
   # Required disclosure labels — pick all that apply (RFC §4.7):
   #   fully-free | freemium | paid-service | external-account
