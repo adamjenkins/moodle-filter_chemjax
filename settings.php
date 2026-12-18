@@ -19,30 +19,21 @@
  *
  * @package    filter_chemjax
  * @copyright  2017 Kenichi Miura (miura-k@tokyo-kasei.ac.jp)
+ * @copyright  2026 Adam Jenkins <adam@wisecat.net>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
 
 if ($ADMIN->fulltree) {
-    // Defaults mirror \filter_chemjax\text_filter::DEFAULT_MATHJAXURL / ::DEFAULT_BONDLEN.
-    $settings->add(
-        new admin_setting_configtext(
-            'filter_chemjax/mathjaxurl',
-            new lang_string('mathjaxurl', 'filter_chemjax'),
-            new lang_string('mathjaxurl_desc', 'filter_chemjax'),
-            'https://cdn.jsdelivr.net/npm/mathjax@2.7.9',
-            PARAM_URL
-        )
-    );
-
+    // Default mirrors \filter_chemjax\text_filter::DEFAULT_BONDLEN.
     $settings->add(
         new admin_setting_configtext(
             'filter_chemjax/bondlen',
             new lang_string('bondlen', 'filter_chemjax'),
             new lang_string('bondlen_desc', 'filter_chemjax'),
             20,
-            PARAM_INT,
+            '/^([5-9]|[1-9][0-9]|100)$/',
             4
         )
     );

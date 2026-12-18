@@ -110,4 +110,49 @@ final class text_filter_test extends \advanced_testcase {
         $out = $this->filter('<p>$$\cjx{A}$$ text \(\cjx{B}\) more \cjx{C}</p>');
         $this->assertSame(3, substr_count($out, 'filter-chemjax-formula'));
     }
+
+    /**
+     * Deeply nested braces exhaust PCRE's JIT stack: the text comes back unchanged, no TypeError.
+     */
+    public function test_pathological_nesting_returns_text_unchanged(): void {
+        $html = '<p>\cjx' . str_repeat('{', 50000) . str_repeat('}', 50000) . '</p>';
+        $this->assertSame($html, $this->filter($html));
+        $this->assertDebuggingCalled();
+    }
+
+    /**
+     * Any PCRE failure (here forced with a tiny backtrack limit) leaves the text unchanged.
+     */
+    public function test_pcre_failure_returns_text_unchanged(): void {
+        $jit = ini_get('pcre.jit');
+        $limit = ini_get('pcre.backtrack_limit');
+        ini_set('pcre.jit', '0');
+        ini_set('pcre.backtrack_limit', '5');
+        try {
+            $html = '<p>$$\cjx{CH_3 -CH_3}$$ and <code>x</code> \(\cjx{OH}\)</p>';
+            $out = $this->filter($html);
+        } finally {
+            ini_set('pcre.jit', $jit);
+            ini_set('pcre.backtrack_limit', $limit);
+        }
+        $this->assertSame($html, $out);
+        $this->assertDebuggingCalled();
+    }
+
+    /**
+     * A $$ in one paragraph and a \cjx in the next must not become one span across the tags.
+     */
+    public function test_segments_do_not_cross_html_tags(): void {
+        $out = $this->filter('<p>$$ a</p><p>\cjx{X} b $$</p>');
+        $this->assertStringStartsWith('<p>$$ a</p><p><span', $out);
+        $this->assertStringContainsString('data-chemjax="' . base64_encode('\cjx{X}') . '"', $out);
+    }
+
+    /**
+     * Notation inside an attribute value is left alone instead of breaking the tag.
+     */
+    public function test_cjx_inside_attribute_is_untouched(): void {
+        $html = '<a href="#" title="\cjx{X}">link</a>';
+        $this->assertSame($html, $this->filter($html));
+    }
 }

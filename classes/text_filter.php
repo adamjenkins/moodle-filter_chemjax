@@ -19,12 +19,12 @@ namespace filter_chemjax;
 /**
  * ChemJax text filter.
  *
- * Replaces ChemJax segments — math-delimited blocks containing \cjx, and bare
- * \cjx{...} runs — with placeholder spans. The filter_chemjax/loader AMD module
- * (required from setup()) swaps each placeholder for an iframe of the plugin's
- * renderer.html, which typesets with an isolated MathJax 2 instance. Content
- * inside <pre>, <code>, <script>, <textarea> and already-processed placeholder
- * spans is left alone, matching MathJax 2's own skipTags behaviour.
+ * Replaces ChemJax segments (math-delimited blocks containing \cjx, and bare
+ * \cjx{...} runs) with placeholder spans that keep the source readable. The
+ * filter_chemjax/loader AMD module (required from setup()) draws each one with the
+ * ChemJax engine (filter_chemjax/engine) as SVG in the page. Content inside <pre>,
+ * <code>, <script>, <textarea>, tag attributes and already-processed placeholder
+ * spans is left alone.
  *
  * @package    filter_chemjax
  * @copyright  2017 Kenichi Miura (miura-k@tokyo-kasei.ac.jp)
@@ -32,9 +32,6 @@ namespace filter_chemjax;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class text_filter extends \core_filters\text_filter {
-    /** @var string Default MathJax 2 base URL (mirrored in settings.php). */
-    public const DEFAULT_MATHJAXURL = 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9';
-
     /** @var int Default bond length (mirrored in settings.php). */
     public const DEFAULT_BONDLEN = 20;
 
@@ -44,9 +41,18 @@ class text_filter extends \core_filters\text_filter {
             return;
         }
         $page->requires->js_call_amd('filter_chemjax/loader', 'init', [[
-            'mathjaxurl' => get_config('filter_chemjax', 'mathjaxurl') ?: self::DEFAULT_MATHJAXURL,
-            'bondlen' => (int) (get_config('filter_chemjax', 'bondlen') ?: self::DEFAULT_BONDLEN),
+            'bondlen' => self::bondlen(),
         ]]);
+    }
+
+    /**
+     * The configured bond length (5-100, default 20).
+     *
+     * @return int
+     */
+    public static function bondlen(): int {
+        $len = (int) get_config('filter_chemjax', 'bondlen');
+        return ($len >= 5 && $len <= 100) ? $len : self::DEFAULT_BONDLEN;
     }
 
     #[\Override]
@@ -54,90 +60,119 @@ class text_filter extends \core_filters\text_filter {
         if (!is_string($text) || $text === '' || strpos($text, '\\cjx') === false) {
             return $text;
         }
+        // Any regular-expression failure (PCRE backtrack or JIT stack limit on hostile or
+        // huge input) leaves the whole text as it was: a formula shown as source is better
+        // than a page that does not load.
+        $result = $this->filter_blocks($text);
+        if ($result === null) {
+            debugging('filter_chemjax: ' . preg_last_error_msg() . '; text left unfiltered.', DEBUG_DEVELOPER);
+            return $text;
+        }
+        return $result;
+    }
 
-        // Leave <pre>/<code>/<script>/<textarea> blocks untouched. Both groups
-        // always participate here (the backreference \2 needs the tag name),
-        // so preg_split reliably yields [text, block, tagname, text, ...]: step by 3.
+    /**
+     * Skip <pre>/<code>/<script>/<textarea> blocks and filter the rest.
+     *
+     * @param string $text
+     * @return string|null null if a regular expression failed
+     */
+    protected function filter_blocks(string $text): ?string {
+        // Both groups always participate (the backreference \2 needs the tag name), so
+        // preg_split yields [text, block, tagname, text, ...]: step by 3.
         $parts = preg_split(
             '~(<(pre|code|script|textarea)\b.*?</\2\s*>)~is',
             $text,
             -1,
             PREG_SPLIT_DELIM_CAPTURE
         );
+        if ($parts === false) {
+            return null;
+        }
         $result = '';
         for ($i = 0; $i < count($parts); $i += 3) {
-            $result .= $this->filter_text_segment($parts[$i]);
-            $result .= $parts[$i + 1] ?? '';
+            $segment = $this->filter_text_segment($parts[$i]);
+            if ($segment === null) {
+                return null;
+            }
+            $result .= $segment . ($parts[$i + 1] ?? '');
         }
         return $result;
     }
 
     /**
-     * Filter a segment of HTML known not to be inside <pre>/<code>/<script>/
-     * <textarea>, but which may still contain already-rendered placeholder
-     * spans (e.g. from a previous filter pass) that must not be reprocessed.
+     * Filter HTML outside pre/code/script/textarea, leaving already-made placeholder spans
+     * (from an earlier pass) and everything inside tags alone.
      *
-     * A separate single-group split is used here (rather than folding this
-     * into the pre/code/script/textarea pattern above) because mixing
-     * alternatives with different numbers of participating capture groups
-     * makes preg_split's PREG_SPLIT_DELIM_CAPTURE output shape inconsistent.
+     * A separate single-group split is used for the placeholders because mixing
+     * alternatives with different numbers of capture groups makes preg_split's
+     * PREG_SPLIT_DELIM_CAPTURE output shape inconsistent.
      *
      * @param string $text HTML without pre/code/script/textarea blocks.
-     * @return string
+     * @return string|null null if a regular expression failed
      */
-    protected function filter_text_segment(string $text): string {
+    protected function filter_text_segment(string $text): ?string {
         if (strpos($text, '\\cjx') === false) {
             return $text;
         }
-
         $parts = preg_split(
             '~(<span\b[^>]*\bdata-chemjax="[^"]*"[^>]*>.*?</span>)~is',
             $text,
             -1,
             PREG_SPLIT_DELIM_CAPTURE
         );
+        if ($parts === false) {
+            return null;
+        }
         $result = '';
         foreach ($parts as $i => $part) {
-            $result .= ($i % 2 === 0) ? $this->filter_region($part) : $part;
+            if ($i % 2 === 1) {
+                $result .= $part;
+                continue;
+            }
+            // Only the text between tags is filtered: a segment never spans a tag, and
+            // notation inside an attribute value (title="\cjx{X}") is left as it is.
+            $pieces = preg_split('~(<[^>]*>)~', $part, -1, PREG_SPLIT_DELIM_CAPTURE);
+            if ($pieces === false) {
+                return null;
+            }
+            foreach ($pieces as $j => $piece) {
+                if ($j % 2 === 1) {
+                    $result .= $piece;
+                    continue;
+                }
+                $filtered = $this->filter_region($piece);
+                if ($filtered === null) {
+                    return null;
+                }
+                $result .= $filtered;
+            }
         }
         return $result;
     }
 
     /**
-     * Wrap every ChemJax segment in a region of HTML in a placeholder span.
+     * Wrap every ChemJax segment in a run of text (no tags) in a placeholder span.
      *
-     * Matching is text-level only and does not account for HTML attribute boundaries.
-     * If a \cjx occurrence appears inside an HTML attribute value (e.g. title="\cjx{X}"),
-     * the placeholder span will be injected inside the quoted attribute, producing broken
-     * markup. This is an accepted limitation because ChemJax notation only legitimately
-     * occurs in text content, not inside attribute values.
-     *
-     * @param string $text HTML without pre/code/script/textarea/placeholder blocks.
-     * @return string
+     * @param string $text text between two tags
+     * @return string|null null if the regular expression failed
      */
-    protected function filter_region(string $text): string {
+    protected function filter_region(string $text): ?string {
         if (strpos($text, '\\cjx') === false) {
             return $text;
         }
 
-        // Matches a ChemJax call followed by a balanced-brace argument. The
-        // argument is captured as its own group with a *relative* recursion
-        // (?-1): because this fragment is embedded twice below (bare, and
-        // inside the run repeater), each embedded copy gets its own capturing
-        // group in the compiled pattern, and (?-1) always recurses into
-        // whichever of those two groups it is textually part of - unlike an
-        // absolute (?1)/(?2) reference, it stays correct regardless of how
-        // many times the fragment is duplicated by string concatenation.
+        // A ChemJax call followed by a balanced-brace argument. The argument is its own
+        // group with a *relative* recursion (?-1): this fragment is embedded twice below
+        // (bare, and inside the run repeater), and (?-1) always recurses into the copy it
+        // is part of, whatever the number of copies.
         $cjx = '\\\\cjx(\{(?:[^{}]++|(?-1))*\})';
-        // Two ChemJax calls separated by a TeX line break (a literal double
-        // backslash, optionally surrounded by whitespace) count as a single
-        // run and become one placeholder.
+        // Calls separated by a TeX line break (a literal double backslash) are one run.
         $sep = '(?:\s*\\\\\\\\\s*)';
         $run = $cjx . '(?:' . $sep . $cjx . ')*';
 
-        // The combined pattern matches, in order of preference: a display-math
-        // segment containing a ChemJax call, an inline-math segment, a
-        // bracket-delimited segment, and finally a bare (undelimited) run.
+        // In order of preference: a display-math segment containing a ChemJax call, an
+        // inline-math segment, a bracket-delimited segment, a bare run.
         $pattern = '~'
             . '\$\$(?:(?!\$\$).)*?\\\\cjx.*?\$\$'
             . '|\\\\\((?:(?!\\\\\)).)*?\\\\cjx.*?\\\\\)'

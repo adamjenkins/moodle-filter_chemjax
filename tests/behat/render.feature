@@ -13,18 +13,15 @@ Feature: ChemJax formulas are rendered on course pages
       | label    | CJ101  | l1       | ChemJax lab | <p>$$\cjx{CH_3 -CH_3}$$</p> |
     And the "chemjax" filter is "on"
 
-  Scenario: A \cjx formula is drawn inline by the shared engine
+  Scenario: A \cjx formula is drawn as an accessible SVG structure
     When I log in as "admin"
     And I am on "ChemJax" course homepage
-    # The loader adds the "filter-chemjax-output" element only after the shared engine
-    # iframe has typeset the formula and posted the result back, so its presence is the
-    # real completion signal. Since 2.1 a first render takes a few seconds: until then
-    # mhchem was loaded under a name it did not announce and MathJax waited out its 15 s
-    # file-load timeout on every cold render. The 10 s bound below fails on that stall.
-    Then "//span[contains(@class, 'filter-chemjax-output')]" "xpath_element" should exist
+    # The loader draws the formula in the page with the ChemJax engine (no MathJax, no iframe):
+    # the output element with its SVG drawing is the completion signal.
+    Then "//span[contains(@class, 'filter-chemjax-output')]//*[local-name()='svg']" "xpath_element" should exist
     And "//span[contains(@class, 'filter-chemjax-formula') and contains(@class, 'filter-chemjax-rendered')]" "xpath_element" should exist
-    And "//iframe[contains(@class, 'filter-chemjax-engine')]" "xpath_element" should exist
-    And "//span[contains(@class, 'filter-chemjax-output') and @role='img' and contains(@aria-label, 'CH_3 -CH_3')]" "xpath_element" should exist
+    And "//span[contains(@class, 'filter-chemjax-output') and @role='img' and contains(@aria-label, 'C2H6') and contains(@aria-label, 'CH_3 -CH_3')]" "xpath_element" should exist
+    And "//iframe" "xpath_element" should not exist
 
   Scenario: The filter leaves a readable fallback when disabled
     Given the "chemjax" filter is "off"
@@ -37,8 +34,8 @@ Feature: ChemJax formulas are rendered on course pages
     And the "mathjaxloader" filter is "off"
     When I log in as "admin"
     And I am on "ChemJax" course homepage
-    Then "//iframe[contains(@class, 'filter-chemjax-engine')]" "xpath_element" should not exist
+    Then "//span[contains(@class, 'filter-chemjax-output')]" "xpath_element" should not exist
     # With the filter off, the raw "$$\cjx{...}$$" source is left as visible
     # text rather than being enhanced, so it must actually be readable, not
-    # merely absent-of-iframe.
+    # merely absent-of-drawing.
     And I should see "cjx{CH_3 -CH_3}"

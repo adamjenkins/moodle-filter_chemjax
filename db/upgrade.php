@@ -19,15 +19,21 @@
  *
  * @package    filter_chemjax
  * @copyright  2017 Kenichi Miura (miura-k@tokyo-kasei.ac.jp)
+ * @copyright  2026 Adam Jenkins <adam@wisecat.net>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 /**
- * Upgrade steps. The 2.0.0 rewrite keeps the bondlen setting; nothing to migrate.
+ * Upgrade steps.
  *
  * @param int $oldversion the version we are upgrading from
  * @return bool
  */
 function xmldb_filter_chemjax_upgrade(int $oldversion): bool {
+    if ($oldversion < 2026121800) {
+        // The ChemJax engine draws without MathJax: the MathJax 2 URL setting is gone.
+        unset_config('mathjaxurl', 'filter_chemjax');
+        upgrade_plugin_savepoint(true, 2026121800, 'filter', 'chemjax');
+    }
     return true;
 }

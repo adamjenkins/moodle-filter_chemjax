@@ -2,20 +2,32 @@
 
 ## Unreleased
 
-- Fixed: every first render stalled about 15 seconds. The bundled mhchem extension announces
-  itself as `[mhchem]/mhchem.js`, but was loaded as `[ChemJax]/mhchem-3.2.0.js`, so MathJax
-  waited out its file-load timeout before drawing anything. The file is now shipped and loaded
-  as `extensions/TeX/mhchem.js` (contents unchanged). Pages now draw in a few seconds.
-- One shared renderer engine per page instead of one iframe and one MathJax 2 load per formula.
-- Formulas are shown inline in the page: `\( \cjx{...} \)` sits inside a sentence; display
-  forms (`$$`, `\[`, bare `\cjx{}`) stay centred blocks.
-- Drawings follow the text colour, so they are visible in dark mode.
-- A loading shimmer replaces the raw notation while drawing; if the engine cannot load, the
-  notation stays visible, marked, after 25 seconds.
-- Each drawing is an accessible image (`role="img"`, label "Chemical structure: ...") that can
-  take keyboard focus, with a button to copy its ChemJax source.
-- Drawings are cached for the browser session.
+- **A new drawing engine.** ChemJax now draws with its own engine (`amd/src/engine.js`), as SVG
+  in the page. MathJax 2, which has reached end of life, the iframe renderer, the chemfig3, xypic
+  and mhchem MathJax 2 extensions, `thirdpartylibs.xml` and the *MathJax 2 URL* setting are
+  removed (the upgrade deletes the setting). Nothing is loaded from a CDN. Existing notation draws
+  as before: all eleven examples of the original ChemJax documentation were checked.
+- New notation: ring shorthand `*n(...)`, aromatic circle `**n(...)`, and stereo bonds: solid
+  `<`, hashed `<:` (and `>`, `>:`).
+- The molecular formula is worked out from each drawing (Hill order, implicit hydrogens) and read
+  out by screen readers with the source. Checked against PubChem's formula for 46 compounds.
+- Drawings draw themselves bond by bond as they scroll into view (not with reduced motion).
+- Buttons on each drawing: enlarge to a full-screen view (also double-click or Enter), copy the
+  source, download as SVG.
+- Other TeX in a `\cjx` region (for example an mhchem arrow) is passed to the site's MathJax.
+- Drawings follow the text colour (dark mode) and print cleanly.
+- Fixed: very deep `{}` nesting, or a PCRE backtrack or JIT stack limit, threw a TypeError and
+  broke the page; the text is now left unchanged (with a developer debugging message). Tests
+  `test_pathological_nesting_returns_text_unchanged` and `test_pcre_failure_returns_text_unchanged`
+  failed on the old code with those TypeErrors and pass now.
+- Fixed: a `$$...$$` region could be matched across HTML tags, wrapping markup in the formula
+  placeholder, and `\cjx` inside an attribute value was replaced, breaking the tag. The filter now
+  works only on the text between tags (tests `test_segments_do_not_cross_html_tags` and
+  `test_cjx_inside_attribute_is_untouched`, which failed on the old code).
+- The filter is now installed switched off, like other filters; enable it in Manage filters.
+- *Length of bonds* accepts 5 to 100 only.
 - Moodle 5.3 is now a supported version (`$plugin->supported = [500, 503]`).
+- Plugin icon on the plugins overview page.
 
 ## 2.0.0 (2026-07-16)
 
