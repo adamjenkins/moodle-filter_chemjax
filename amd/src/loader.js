@@ -60,7 +60,7 @@ const decode = (b64) => {
 const bondem = (display) => (display ? 2.1 : 1.6) * (Number(config.bondlen) || 20) / 20;
 
 /**
- * Start the draw-on animation when a drawing scrolls into view.
+ * Start the draw-on animation when a drawing scrolls into view (only when the admin setting is on).
  *
  * @param {SVGSVGElement} svg
  */
@@ -213,7 +213,7 @@ const renderOne = (placeholder) => {
             line.className = 'filter-chemjax-line';
             pieces.forEach((piece) => {
                 if (piece.cjx !== undefined) {
-                    const r = draw(piece.cjx, {animate: true, bondem: bondem(seg.display)});
+                    const r = draw(piece.cjx, {animate: Boolean(config.animate), bondem: bondem(seg.display)});
                     r.svg.setAttribute('aria-hidden', 'true');
                     line.appendChild(r.svg);
                     svgs.push(r.svg);
@@ -283,7 +283,9 @@ const renderOne = (placeholder) => {
 
     placeholder.classList.add('filter-chemjax-rendered');
     placeholder.after(out);
-    svgs.forEach(play);
+    if (config.animate) {
+        svgs.forEach(play);
+    }
     if (hasTex) {
         notifyFilterContentUpdated([out]);
     }

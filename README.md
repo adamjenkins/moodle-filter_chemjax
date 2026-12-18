@@ -25,7 +25,7 @@ Ethanol, \( \cjx{CH_3 -CH_2 -OH} \), in a sentence.
   inside `$$...$$`, `\(...\)` and `\[...\]`. `\( \cjx{...} \)` sits inside a sentence; display
   forms are centred. Other TeX in the same region, such as an mhchem arrow
   `$$\cjx{...} \ce{->} \cjx{...}$$`, is handed to the site's own MathJax.
-- **Drawn as you scroll**: each structure draws itself bond by bond when it comes into view.
+- **Drawn as you scroll (optional)**: with *Draw-on animation* on (off by default), each structure draws itself bond by bond when it comes into view. The enlarged view always draws itself.
   Readers whose device asks for reduced motion see it at once.
 - **Follows the page**: drawings use the text colour, so they work in dark themes and coloured
   blocks, and print cleanly.

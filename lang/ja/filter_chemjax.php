@@ -25,6 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $string['a11ylabel'] = '化学構造式:';
+$string['animate'] = '描画アニメーション';
+$string['animate_desc'] = 'ページ上の構造式が、画面に入ったときに結合を 1 本ずつ描きます。オフにするとすぐに表示されます。拡大表示では常に描画されます。「動きを減らす」設定にしている利用者には動きません。';
 $string['bondlen'] = '結合の長さ';
 $string['bondlen_desc'] = '構造式の大きさ: 20 が標準、10 で半分、40 で 2 倍 (5〜100)。';
 $string['close'] = '閉じる';

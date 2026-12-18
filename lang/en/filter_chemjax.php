@@ -25,6 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $string['a11ylabel'] = 'Chemical structure:';
+$string['animate'] = 'Draw-on animation';
+$string['animate_desc'] = 'Structures on pages draw themselves bond by bond as they scroll into view. Off: they appear at once. The enlarged view always draws itself. Never animated for users who ask their system for reduced motion.';
 $string['bondlen'] = 'Bond length';
 $string['bondlen_desc'] = 'Size of structural formulas: 20 is the default, 10 half as large, 40 twice as large (5 to 100).';
 $string['close'] = 'Close';

@@ -11,8 +11,8 @@ description: |
 
   - Kenichi Miura's chemfig-style notation, plus ring shorthand `*6(...)`,
     aromatic circles and solid and hashed wedge bonds for stereochemistry.
-  - Drawings draw themselves as they scroll into view, follow the text
-    colour (dark mode) and print cleanly.
+  - Drawings follow the text colour (dark mode) and print cleanly; an
+    optional setting makes them draw themselves as they scroll into view.
   - Each drawing is an accessible image labelled with its molecular formula,
     worked out from the structure, and its source.
   - Enlarge to full screen, copy the source, or download as SVG.

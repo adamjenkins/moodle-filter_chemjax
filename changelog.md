@@ -11,7 +11,7 @@
   `<`, hashed `<:` (and `>`, `>:`).
 - The molecular formula is worked out from each drawing (Hill order, implicit hydrogens) and read
   out by screen readers with the source. Checked against PubChem's formula for 46 compounds.
-- Drawings draw themselves bond by bond as they scroll into view (not with reduced motion).
+- Optional draw-on animation: with the new *Draw-on animation* setting on (off by default), drawings draw themselves bond by bond as they scroll into view. The enlarged view always draws itself. Never with reduced motion.
 - Buttons on each drawing: enlarge to a full-screen view (also double-click or Enter), copy the
   source, download as SVG.
 - Other TeX in a `\cjx` region (for example an mhchem arrow) is passed to the site's MathJax.

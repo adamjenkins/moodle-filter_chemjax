@@ -155,4 +155,21 @@ final class text_filter_test extends \advanced_testcase {
         $html = '<a href="#" title="\cjx{X}">link</a>';
         $this->assertSame($html, $this->filter($html));
     }
+
+    /**
+     * The draw-on animation is off unless the admin turns it on, and the page's loader is told which.
+     */
+    public function test_setup_passes_animation_setting(): void {
+        $this->resetAfterTest();
+        $loadercall = function (): string {
+            $page = new \moodle_page();
+            $page->set_context(\context_system::instance());
+            $page->set_url('/');
+            (new \filter_chemjax\text_filter(\context_system::instance(), []))->setup($page, \context_system::instance());
+            return $page->requires->get_end_code();
+        };
+        $this->assertStringContainsString('"animate":false', $loadercall());
+        set_config('animate', 1, 'filter_chemjax');
+        $this->assertStringContainsString('"animate":true', $loadercall());
+    }
 }

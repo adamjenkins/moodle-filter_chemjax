@@ -42,6 +42,7 @@ class text_filter extends \core_filters\text_filter {
         }
         $page->requires->js_call_amd('filter_chemjax/loader', 'init', [[
             'bondlen' => self::bondlen(),
+            'animate' => (bool) get_config('filter_chemjax', 'animate'),
         ]]);
     }
 

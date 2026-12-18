@@ -37,4 +37,12 @@ if ($ADMIN->fulltree) {
             4
         )
     );
+    $settings->add(
+        new admin_setting_configcheckbox(
+            'filter_chemjax/animate',
+            new lang_string('animate', 'filter_chemjax'),
+            new lang_string('animate_desc', 'filter_chemjax'),
+            0
+        )
+    );
 }
