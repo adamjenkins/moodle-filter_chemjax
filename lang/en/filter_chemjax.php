@@ -24,8 +24,11 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['a11ylabel'] = 'Chemical structure:';
 $string['bondlen'] = 'Length of bonds';
 $string['bondlen_desc'] = 'Default bond length used when drawing structural formulas (arbitrary xy-pic units, default 20).';
+$string['copied'] = 'Copied';
+$string['copysource'] = 'Copy ChemJax source';
 $string['filtername'] = 'ChemJax';
 $string['mathjaxurl'] = 'MathJax 2 URL';
 $string['mathjaxurl_desc'] = 'Base URL of a MathJax 2.7.x installation used by the isolated ChemJax renderer (the site\'s own MathJax filter is not affected). Point this at a local copy to avoid the CDN.';

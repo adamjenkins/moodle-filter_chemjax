@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: every first render stalled about 15 seconds. The bundled mhchem extension announces
+  itself as `[mhchem]/mhchem.js`, but was loaded as `[ChemJax]/mhchem-3.2.0.js`, so MathJax
+  waited out its file-load timeout before drawing anything. The file is now shipped and loaded
+  as `extensions/TeX/mhchem.js` (contents unchanged). Pages now draw in a few seconds.
+- One shared renderer engine per page instead of one iframe and one MathJax 2 load per formula.
+- Formulas are shown inline in the page: `\( \cjx{...} \)` sits inside a sentence; display
+  forms (`$$`, `\[`, bare `\cjx{}`) stay centred blocks.
+- Drawings follow the text colour, so they are visible in dark mode.
+- A loading shimmer replaces the raw notation while drawing; if the engine cannot load, the
+  notation stays visible, marked, after 25 seconds.
+- Each drawing is an accessible image (`role="img"`, label "Chemical structure: ...") that can
+  take keyboard focus, with a button to copy its ChemJax source.
+- Drawings are cached for the browser session.
+- Moodle 5.3 is now a supported version (`$plugin->supported = [500, 503]`).
+
 ## 2.0.0 (2026-07-16)
 
 **Rewrite for Moodle 5.x**

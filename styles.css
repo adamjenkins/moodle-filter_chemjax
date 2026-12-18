@@ -1,9 +1,151 @@
+/* Placeholder: source text, hidden once its drawing is in place. */
 .filter-chemjax-formula.filter-chemjax-rendered {
     display: none;
 }
 
-iframe.filter-chemjax-frame {
-    border: 0;
+/* While the engine works: a quiet shimmer of the formula's size instead of raw notation. */
+.filter-chemjax-formula.filter-chemjax-loading {
+    display: inline-block;
+    min-width: 6em;
+    min-height: 1.6em;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    color: transparent;
+    border-radius: 0.4rem;
+    vertical-align: middle;
+    background: linear-gradient(90deg, rgba(127, 127, 127, 0.10) 25%, rgba(127, 127, 127, 0.22) 50%, rgba(127, 127, 127, 0.10) 75%);
+    background-size: 200% 100%;
+    animation: filter-chemjax-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes filter-chemjax-shimmer {
+    0% {
+        background-position: 100% 0;
+    }
+    100% {
+        background-position: -100% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .filter-chemjax-formula.filter-chemjax-loading {
+        animation: none;
+    }
+}
+
+/* Failed: the notation stays readable and is marked as unrendered. */
+.filter-chemjax-formula.filter-chemjax-failed {
+    font-family: var(--bs-font-monospace, monospace);
+    border-bottom: 1px dashed currentColor;
+}
+
+/* The drawing, inline SVG that follows the text colour (light and dark themes, print). */
+.filter-chemjax-output {
+    position: relative;
+    color: inherit;
+}
+
+.filter-chemjax-output.filter-chemjax-inline {
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.filter-chemjax-output.filter-chemjax-display {
     display: block;
-    width: 100%;
+    text-align: center;
+    margin: 0.5em 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+.filter-chemjax-line {
+    display: inline-block;
+}
+
+.filter-chemjax-display .filter-chemjax-line {
+    display: block;
+}
+
+.filter-chemjax-line > .MathJax_Display {
+    margin: 0;
+}
+
+.filter-chemjax-line > svg {
+    max-width: none;
+    overflow: visible;
+}
+
+/* Xy-pic draws in fixed black: follow the text colour instead (dark mode). */
+.filter-chemjax-output .MathJax,
+.filter-chemjax-output .MathJax span {
+    color: inherit;
+}
+
+.filter-chemjax-output svg [stroke]:not([stroke="none"]) {
+    stroke: currentColor;
+}
+
+.filter-chemjax-output svg [fill]:not([fill="none"]) {
+    fill: currentColor;
+}
+
+.filter-chemjax-output:focus-visible {
+    outline: 2px solid var(--bs-primary, #0f6cbf);
+    outline-offset: 2px;
+    border-radius: 0.25rem;
+}
+
+/* Hover/focus toolbar: copy source, download SVG. */
+.filter-chemjax-tools {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: none;
+    gap: 2px;
+    z-index: 2;
+}
+
+.filter-chemjax-output:hover .filter-chemjax-tools,
+.filter-chemjax-output:focus-within .filter-chemjax-tools {
+    display: inline-flex;
+}
+
+.filter-chemjax-tool {
+    font-size: 0.8rem;
+    line-height: 1;
+    padding: 0.25rem 0.4rem;
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    border-radius: 0.25rem;
+    background: var(--bs-body-bg, #fff);
+    color: var(--bs-body-color, #1d2125);
+    cursor: pointer;
+}
+
+.filter-chemjax-tool:hover,
+.filter-chemjax-tool:focus-visible {
+    border-color: var(--bs-primary, #0f6cbf);
+}
+
+.filter-chemjax-tool.filter-chemjax-tool-done {
+    border-color: var(--bs-success, #357a32);
+}
+
+@media print {
+    .filter-chemjax-output .filter-chemjax-tools,
+    .filter-chemjax-output:hover .filter-chemjax-tools,
+    .filter-chemjax-output:focus-within .filter-chemjax-tools {
+        display: none;
+    }
+}
+
+/* The shared engine: present for layout, never seen. */
+iframe.filter-chemjax-engine {
+    position: absolute;
+    left: -10000px;
+    top: 0;
+    width: 1200px;
+    height: 10px;
+    border: 0;
+    visibility: hidden;
 }

@@ -13,26 +13,18 @@ Feature: ChemJax formulas are rendered on course pages
       | label    | CJ101  | l1       | ChemJax lab | <p>$$\cjx{CH_3 -CH_3}$$</p> |
     And the "chemjax" filter is "on"
 
-  Scenario: A \cjx formula becomes a renderer iframe
+  Scenario: A \cjx formula is drawn inline by the shared engine
     When I log in as "admin"
     And I am on "ChemJax" course homepage
-    # loader.js swaps the placeholder span for an iframe near-instantly, well
-    # before MathJax has actually rendered anything, so an iframe-exists check
-    # alone can pass vacuously even if rendering never completes. The loader
-    # only adds the "filter-chemjax-rendered" class to the (still-present)
-    # placeholder span once the renderer.html iframe posts back a height
-    # message, i.e. once MathJax 2 has actually typeset the formula. That is
-    # the real completion signal, so we assert it, not mere iframe existence.
-    #
-    # Cold-cache CDN fetches of MathJax have been observed to take ~13-14s in
-    # this environment (loader.js's own give-up timeout is 20s), which exceeds
-    # the core "I wait until ... exists" step's default extended timeout (10s,
-    # see behat_session_trait::get_extended_timeout()). So we wait out most of
-    # that worst-case budget with a fixed pre-wait first, then assert the
-    # completion marker: the scenario fails outright if MathJax never finishes.
-    And I wait "15" seconds
-    Then "//span[contains(@class, 'filter-chemjax-rendered')]" "xpath_element" should exist
-    And "//iframe[contains(@class, 'filter-chemjax-frame')]" "xpath_element" should exist
+    # The loader adds the "filter-chemjax-output" element only after the shared engine
+    # iframe has typeset the formula and posted the result back, so its presence is the
+    # real completion signal. Since 2.1 a first render takes a few seconds: until then
+    # mhchem was loaded under a name it did not announce and MathJax waited out its 15 s
+    # file-load timeout on every cold render. The 10 s bound below fails on that stall.
+    Then "//span[contains(@class, 'filter-chemjax-output')]" "xpath_element" should exist
+    And "//span[contains(@class, 'filter-chemjax-formula') and contains(@class, 'filter-chemjax-rendered')]" "xpath_element" should exist
+    And "//iframe[contains(@class, 'filter-chemjax-engine')]" "xpath_element" should exist
+    And "//span[contains(@class, 'filter-chemjax-output') and @role='img' and contains(@aria-label, 'CH_3 -CH_3')]" "xpath_element" should exist
 
   Scenario: The filter leaves a readable fallback when disabled
     Given the "chemjax" filter is "off"
@@ -45,7 +37,7 @@ Feature: ChemJax formulas are rendered on course pages
     And the "mathjaxloader" filter is "off"
     When I log in as "admin"
     And I am on "ChemJax" course homepage
-    Then "//iframe[contains(@class, 'filter-chemjax-frame')]" "xpath_element" should not exist
+    Then "//iframe[contains(@class, 'filter-chemjax-engine')]" "xpath_element" should not exist
     # With the filter off, the raw "$$\cjx{...}$$" source is left as visible
     # text rather than being enhanced, so it must actually be readable, not
     # merely absent-of-iframe.
