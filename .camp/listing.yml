@@ -2,13 +2,23 @@
 # Edit freely and commit; camp ingests this file at each tagged release.
 # Schema: https://camp-registry.org/schema/listing.schema.json
 name: filter_chemjax
-summary: A Moodle 5.x text filter that renders chemistry notation using the `\cjx{...}` syntax via isolated MathJax 2.
+summary: Renders chemical structures and formulas written as `\cjx{...}` in any Moodle text, using one isolated MathJax 2 engine per page.
 description: |
-  Detects and renders chemical formulas written as `\cjx{...}` — bare, or
-  inside `$$…$$` / `\(...\)` / `\[...\]` math regions — in an iframe-isolated
-  MathJax 2 environment that cannot conflict with the site's own MathJax. If
-  rendering takes longer than 20 seconds the source text remains visible as a
-  fallback. Pairs with the `tiny_chemjax` editor button for authoring.
+  Detects chemistry notation written as `\cjx{...}` — bare, or inside
+  `$$…$$` / `\(...\)` / `\[...\]` math regions — and draws it inline in the
+  text. All formulas on a page are rendered by one shared, iframe-isolated
+  MathJax 2 engine, so it never conflicts with the site's own MathJax and a
+  page of many formulas loads the engine once.
+
+  - Drawings sit inline and follow the surrounding text colour, so they stay
+    readable in dark themes and coloured blocks.
+  - A loading shimmer marks each formula while it renders; if rendering has
+    not finished after 25 seconds the original source stays visible as a
+    fallback, so nothing is lost.
+  - Each drawing is an accessible image (`role="img"`) labelled with its
+    source notation, with a button to copy that source.
+
+  Pairs with the `tiny_chemjax` editor button for authoring.
 labels:
   # Required disclosure labels — pick all that apply (RFC §4.7):
   #   fully-free | freemium | paid-service | external-account

@@ -8,9 +8,10 @@ jobs:
 
     services:
       postgres:
-        # Moodle 5.2 requires PostgreSQL >= 16 (its environment.xml block);
-        # 16 also satisfies 5.0 (>= 14) and 5.1 (>= 15).
-        image: postgres:16
+        # Pinned to the lowest version each branch allows: 16 satisfies 5.0
+        # (>= 14), 5.1 (>= 15) and 5.2 (>= 16); MOODLE_503_STABLE requires 17
+        # (environment.xml 5.3 block), set per row via matrix.pgsql-image.
+        image: ${{ matrix.pgsql-image || 'postgres:16' }}
         env:
           POSTGRES_USER: 'postgres'
           POSTGRES_HOST_AUTH_METHOD: 'trust'
@@ -19,8 +20,9 @@ jobs:
         options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 3
 
       mariadb:
-        # All three supported branches require MariaDB >= 10.11.
-        image: mariadb:10.11
+        # 5.0-5.2 require MariaDB >= 10.11; MOODLE_503_STABLE requires 11.4
+        # (environment.xml 5.3 block), set per row via matrix.mariadb-image.
+        image: ${{ matrix.mariadb-image || 'mariadb:10.11' }}
         env:
           MYSQL_USER: 'root'
           MYSQL_ALLOW_EMPTY_PASSWORD: "true"
@@ -28,15 +30,17 @@ jobs:
           MYSQL_COLLATION_SERVER: "utf8mb4_unicode_ci"
         ports:
           - 3306:3306
-        options: --health-cmd="mysqladmin ping" --health-interval 10s --health-timeout 5s --health-retries 3
+        options: --health-cmd="mariadb-admin ping" --health-interval 10s --health-timeout 5s --health-retries 3
 
     strategy:
       fail-fast: false
-      # Lean, fully verified matrix (verified 2026-07-16 against each
-      # branch's own environment.xml block and Moodle core's per-branch CI):
-      # PHP support — 5.0: 8.2-8.4, 5.1: 8.2-8.4, 5.2: 8.3-8.4.
+      # Lean, fully verified matrix (verified 2026-07-16, 5.3 row 2026-10-08,
+      # against each branch's own environment.xml block and Moodle core's
+      # per-branch CI): PHP support — 5.0: 8.2-8.4, 5.1: 8.2-8.4,
+      # 5.2: 8.3-8.4, 5.3: 8.3-8.4 (MariaDB >= 11.4, PostgreSQL >= 17).
       # Diagonal covers every branch and PHP once; the extra pair covers the
-      # classic breakage corner (newest PHP on oldest supported branch).
+      # classic breakage corner (newest PHP on oldest supported branch);
+      # 5.3 runs its PHP floor on pgsql and its ceiling on mariadb.
       matrix:
         include:
           - php: '8.2'
@@ -63,6 +67,16 @@ jobs:
           - php: '8.4'
             moodle-branch: 'MOODLE_500_STABLE'
             database: 'mariadb'
+          - php: '8.3'
+            moodle-branch: 'MOODLE_503_STABLE'
+            database: 'pgsql'
+            pgsql-image: 'postgres:17'
+            mariadb-image: 'mariadb:11.4'
+          - php: '8.4'
+            moodle-branch: 'MOODLE_503_STABLE'
+            database: 'mariadb'
+            pgsql-image: 'postgres:17'
+            mariadb-image: 'mariadb:11.4'
 
     steps:
       - name: Check out repository code
@@ -124,8 +138,9 @@ jobs:
       - name: Grunt
         # Each Moodle branch's JS toolchain minifies differently, so the
         # committed amd/build bundle only matches the branch it was built
-        # with. The bundle is built with MOODLE_502_STABLE; gate the
-        # stale-build check to that branch.
+        # with. The bundle is built with MOODLE_502_STABLE (the 5.2 test
+        # site's toolchain); gate the stale-build check to that branch, not
+        # 5.3, until the bundle is rebuilt with another branch.
         if: ${{ !cancelled() && matrix.moodle-branch == 'MOODLE_502_STABLE' }}
         run: moodle-plugin-ci grunt --max-lint-warnings 0
 
@@ -142,7 +157,7 @@ jobs:
         if: ${{ failure() && steps.behat.outcome == 'failure' }}
         uses: actions/upload-artifact@v4
         with:
-          name: Behat Faildump (${{ join(matrix.*, ', ') }})
+          name: Behat Faildump (${{ matrix.moodle-branch }}, PHP ${{ matrix.php }}, ${{ matrix.database }})
           path: ${{ github.workspace }}/moodledata/behat_dump
           retention-days: 7
           if-no-files-found: ignore
