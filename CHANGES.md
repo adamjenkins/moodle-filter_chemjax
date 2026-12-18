@@ -39,6 +39,8 @@
 - The README credits Kenichi Miura and Takayuki Matsuki, whose ChemJax inspired this version and
   the editor plugin, and is dedicated to the memory of Takayuki Matsuki; the engine's header adds
   the MathJax Consortium's copyright line from chemfig3.js.
+- The Japanese language pack is no longer shipped in the plugin (only English, as the Moodle
+  Plugins directory asks); it is kept for contribution through AMOS, Moodle's translation tool.
 - The filter is now installed switched off, like other filters; enable it in Manage filters.
 - *Bond length* accepts 5 to 100 only.
 - Moodle 5.3 is now a supported version (`$plugin->supported = [500, 503]`).
